@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Operation 75 — VBIT Attendance Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #0a0a10;
+    --surface:  #11111c;
+    --card:     #16162a;
+    --border:   #252540;
+    --accent:   #64c8ff;
+    --success:  #48c78e;
+    --danger:   #ff4d6d;
+    --warning:  #ffd166;
+    --text:     #dcdcef;
+    --subtext:  #6b6b9a;
+    --mono:     'Space Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background grid ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(100,200,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(100,200,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Glow orb ── */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(100,200,255,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    border: 1px solid rgba(100,200,255,0.3);
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 8vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--subtext);
+    letter-spacing: 1px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 14px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .card:nth-child(1) { animation-delay: 0.1s; }
+  .card:nth-child(2) { animation-delay: 0.2s; }
+  .card:nth-child(3) { animation-delay: 0.3s; }
+  .card:nth-child(4) { animation-delay: 0.4s; }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--subtext);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* ── TARGET SLIDER ── */
+  .target-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .target-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(100,200,255,0.5);
+    transition: box-shadow 0.2s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 18px rgba(100,200,255,0.8);
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--subtext);
+    margin-top: 8px;
+  }
+
+  /* ── INPUT ROWS ── */
+  .input-group {
+    margin-bottom: 18px;
+  }
+
+  .input-group:last-child { margin-bottom: 0; }
+
+  .input-label {
+    font-size: 12px;
+    color: var(--subtext);
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .num-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .num-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(100,200,255,0.1);
+  }
+
+  .step-btn {
+    width: 48px;
+    height: 52px;
+    background: #1e1e35;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 1.4rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+
+  .step-btn:hover  { background: #2a2a48; border-color: var(--accent); }
+  .step-btn:active { transform: scale(0.92); }
+
+  /* ── ANALYZE BUTTON ── */
+  .analyze-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--sans);
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-bottom: 14px;
+    transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 24px rgba(100,200,255,0.25);
+    animation: fadeUp 0.5s 0.35s ease both;
+  }
+
+  .analyze-btn:hover  { opacity: 0.9; box-shadow: 0 6px 32px rgba(100,200,255,0.4); }
+  .analyze-btn:active { transform: scale(0.98); }
+
+  /* ── RESULTS CARD ── */
+  .result-pct {
+    font-family: var(--mono);
+    font-size: clamp(2.4rem, 10vw, 3.2rem);
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 18px;
+    transition: color 0.4s;
+    color: var(--text);
+  }
+
+  /* ── HEALTH BAR ── */
+  .bar-wrap {
+    position: relative;
+    height: 14px;
+    background: #1a1a2e;
+    border-radius: 7px;
+    overflow: visible;
+    margin-bottom: 6px;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1), background 0.4s;
+    background: var(--accent);
+    width: 0%;
+    overflow: hidden;
+  }
+
+  /* animated shimmer on bar */
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -60%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer {
+    0%   { left: -60%; }
+    100% { left: 120%; }
+  }
+
+  .bar-target-line {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 1px;
+    transition: left 0.3s;
+  }
+
+  .bar-hint {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--subtext);
+    margin-bottom: 18px;
+  }
+
+  /* ── ADVICE TEXT ── */
+  .advice {
+    text-align: center;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--subtext);
+    line-height: 1.6;
+    min-height: 52px;
+    padding: 12px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    transition: color 0.4s;
+  }
+
+  /* ── STAT BOXES ── */
+  .stat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: #0f0f1e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--subtext);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text);
+    transition: color 0.3s;
+  }
+
+  /* ── RESET ── */
+  .reset-btn {
+    width: 100%;
+    padding: 11px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--subtext);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s 0.5s ease both;
+  }
+
+  .reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* ── DISCLAIMER ── */
+  .disclaimer {
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--subtext);
+    line-height: 1.8;
+    opacity: 0.6;
+    animation: fadeUp 0.5s 0.6s ease both;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .pulse {
+    animation: pulse 0.4s ease;
+  }
+
+  @keyframes pulse {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 400px) {
+    .stat-label { font-size: 8px; }
+    .stat-value { font-size: 1rem; }
+    .wrapper { padding: 28px 14px 50px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">VBIT · Academic Tool</div>
+    <h1>Operation 75</h1>
+    <p class="subtitle">// attendance status tracker</p>
+  </header>
+
+  <!-- TARGET CARD -->
+  <div class="card">
+    <div class="card-title">// target threshold</div>
+    <div class="target-header">
+      <span style="font-size:0.85rem;color:var(--subtext)">Minimum required %</span>
+      <span class="target-value" id="targetDisplay">75%</span>
+    </div>
+    <input type="range" id="targetSlider" min="50" max="100" value="75"/>
+    <div class="slider-labels"><span>50%</span><span>60%</span><span>70%</span><span>80%</span><span>90%</span><span>100%</span></div>
+  </div>
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="card-title">// enter your data</div>
+
+    <div class="input-group">
+      <div class="input-label">Total Classes Conducted</div>
+      <div class="input-row">
+        <input class="num-input" type="number" id="conducted" value="0" min="0"/>
+        <button class="step-btn" onclick="step('conducted',-1)">−</button>
+        <button class="step-btn" onclick="step('conducted',+1)">+</button>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">Total Classes Attended</div>
+      <div class="input-row">
+        <input class="num-input" type="number" id="attended" value="0" min="0"/>
+        <button class="step-btn" onclick="step('attended',-1)">−</button>
+        <button class="step-btn" onclick="step('attended',+1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYZE BUTTON -->
+  <button class="analyze-btn" onclick="analyze()">⚡ Analyze Status</button>
+
+  <!-- RESULTS CARD -->
+  <div class="card">
+    <div class="card-title">// current status</div>
+
+    <div class="result-pct" id="resultPct">— %</div>
+
+    <div class="bar-wrap">
+      <div class="bar-fill" id="barFill"></div>
+      <div class="bar-target-line" id="targetLine"></div>
+    </div>
+    <div class="bar-hint">
+      <span>0%</span>
+      <span>│ = target</span>
+      <span>100%</span>
+    </div>
+
+    <div class="advice" id="advice">Enter your data above and hit Analyze.</div>
+
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-label">Max Possible</div>
+        <div class="stat-value" id="maxPossible">--</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Classes Left</div>
+        <div class="stat-value" id="classesLeft">--</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label" id="bunkLabel">Safe Bunks</div>
+        <div class="stat-value" id="bunkValue">--</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET -->
+  <button class="reset-btn" onclick="resetData()">↺ &nbsp; Reset Saved Data</button>
+
+  <!-- DISCLAIMER -->
+  <p class="disclaimer">
+    Disclaimer: These figures are estimated and may not be accurate.<br/>
+    Always verify with your official institutional portal.
+  </p>
+
+</div>
+
+<script>
+  // ── Constants ──────────────────────────────────
+  const SEMESTER_TOTAL = 558;
+  const MAX_LIMIT      = 620;
+
+  // ── Load saved data ────────────────────────────
+  const saved = {
+    conducted: localStorage.getItem('o75_conducted') || '0',
+    attended:  localStorage.getItem('o75_attended')  || '0',
+    target:    localStorage.getItem('o75_target')    || '75',
+  };
+
+  document.getElementById('conducted').value    = saved.conducted;
+  document.getElementById('attended').value     = saved.attended;
+  document.getElementById('targetSlider').value = saved.target;
+  document.getElementById('targetDisplay').textContent = saved.target + '%';
+
+  // ── Slider listener ────────────────────────────
+  document.getElementById('targetSlider').addEventListener('input', function() {
+    document.getElementById('targetDisplay').textContent = this.value + '%';
+    updateTargetLine(parseInt(this.value));
+    analyze();
+  });
+
+  // Live input listeners
+  document.getElementById('conducted').addEventListener('input', analyze);
+  document.getElementById('attended').addEventListener('input', analyze);
+
+  // ── Step buttons ───────────────────────────────
+  function step(id, delta) {
+    const el  = document.getElementById(id);
+    const val = parseInt(el.value) || 0;
+    if (val + delta >= 0) {
+      el.value = val + delta;
+      analyze();
+    }
+  }
+
+  // ── Target line position ───────────────────────
+  function updateTargetLine(target) {
+    const pct = ((target - 50) / 50) * 100; // slider is 50–100
+    const linePct = target; // bar is 0–100
+    document.getElementById('targetLine').style.left = linePct + '%';
+  }
+
+  // ── Main Analysis ──────────────────────────────
+  function analyze() {
+    const conducted = parseInt(document.getElementById('conducted').value) || 0;
+    const attended  = parseInt(document.getElementById('attended').value)  || 0;
+    const target    = parseInt(document.getElementById('targetSlider').value);
+
+    // Save
+    localStorage.setItem('o75_conducted', conducted);
+    localStorage.setItem('o75_attended',  attended);
+    localStorage.setItem('o75_target',    target);
+
+    updateTargetLine(target);
+
+    // Validation
+    if (conducted <= 0) {
+      return setError('Waiting for the semester to begin.');
+    }
+    if (attended > conducted) {
+      return setError('Attended cannot exceed Conducted.');
+    }
+    if (conducted > MAX_LIMIT) {
+      return setError('Value exceeds semester limit (' + MAX_LIMIT + '). Check for typos.');
+    }
+
+    // Math
+    const currentPct  = (attended / conducted) * 100;
+    const remaining   = Math.max(0, SEMESTER_TOTAL - conducted);
+    const maxPossible = Math.min(100, ((attended + remaining) / SEMESTER_TOTAL) * 100);
+
+    // Update % display
+    const pctEl = document.getElementById('resultPct');
+    pctEl.textContent = currentPct.toFixed(2) + '%';
+    pctEl.classList.remove('pulse');
+    void pctEl.offsetWidth; // reflow to restart animation
+    pctEl.classList.add('pulse');
+
+    // Health bar
+    const barFill = document.getElementById('barFill');
+    barFill.style.width = Math.min(currentPct, 100) + '%';
+
+    // Stat boxes
+    document.getElementById('maxPossible').textContent = maxPossible.toFixed(1) + '%';
+    document.getElementById('classesLeft').textContent = remaining;
+
+    const adviceEl  = document.getElementById('advice');
+    const bunkLabel = document.getElementById('bunkLabel');
+    const bunkValue = document.getElementById('bunkValue');
+    const pctColor  = currentPct >= target
+      ? 'var(--success)'
+      : currentPct >= target - 5
+        ? 'var(--warning)'
+        : 'var(--danger)';
+
+    barFill.style.background = pctColor;
+    pctEl.style.color = pctColor;
+
+    if (currentPct >= target) {
+      // ── SAFE ──
+      let safeBunks = 0;
+      while (((attended) / (conducted + safeBunks + 1)) * 100 >= target) safeBunks++;
+      safeBunks = Math.min(safeBunks, remaining);
+
+      bunkLabel.textContent = 'Safe Bunks';
+      bunkValue.textContent = safeBunks;
+      bunkValue.style.color = 'var(--success)';
+      adviceEl.style.color  = 'var(--success)';
+      adviceEl.innerHTML    =
+        '✅ &nbsp;<strong>SAFE ZONE</strong><br/>' +
+        'You can skip <strong>' + safeBunks + '</strong> more ' +
+        (safeBunks === 1 ? 'class' : 'classes') +
+        ' and stay above ' + target + '%.';
+
+    } else {
+      // ── DANGER ──
+      let req = 0;
+      while (((attended + req) / (conducted + req)) * 100 < target) req++;
+
+      bunkLabel.textContent = 'Must Attend';
+      bunkValue.textContent = req;
+      bunkValue.style.color = 'var(--danger)';
+      adviceEl.style.color  = 'var(--danger)';
+
+      if (req > remaining) {
+        adviceEl.innerHTML =
+          '🚨 &nbsp;<strong>UNRECOVERABLE</strong><br/>' +
+          'Need <strong>' + req + '</strong> classes but only <strong>' +
+          remaining + '</strong> remain this semester.';
+      } else {
+        adviceEl.innerHTML =
+          '⚠️ &nbsp;<strong>DANGER ZONE</strong><br/>' +
+          'Attend the next <strong>' + req + '</strong> consecutive ' +
+          (req === 1 ? 'class' : 'classes') +
+          ' to reach ' + target + '%.';
+      }
+    }
+  }
+
+  function setError(msg) {
+    const pctEl = document.getElementById('resultPct');
+    pctEl.textContent = '— %';
+    pctEl.style.color = 'var(--text)';
+    document.getElementById('barFill').style.width = '0%';
+    document.getElementById('advice').style.color  = 'var(--warning)';
+    document.getElementById('advice').textContent  = msg;
+    document.getElementById('maxPossible').textContent = '--';
+    document.getElementById('classesLeft').textContent = '--';
+    document.getElementById('bunkValue').textContent   = '--';
+    document.getElementById('bunkLabel').textContent   = 'Safe Bunks';
+    document.getElementById('bunkValue').style.color   = 'var(--text)';
+  }
+
+  function resetData() {
+    if (!confirm('This will clear your saved data. Are you sure?')) return;
+    localStorage.removeItem('o75_conducted');
+    localStorage.removeItem('o75_attended');
+    document.getElementById('conducted').value = '0';
+    document.getElementById('attended').value  = '0';
+    analyze();
+  }
+
+  // ── Auto-run on load ───────────────────────────
+  if (parseInt(saved.conducted) > 0) analyze();
+  else updateTargetLine(parseInt(saved.target));
+</script>
+</body>
+</html>
